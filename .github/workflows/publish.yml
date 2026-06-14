@@ -1,0 +1,46 @@
+name: "Publish App"
+
+on:
+  push:
+    branches:
+      - main # 💡 Se ejecutará cada vez que hagas push a la rama main
+
+jobs:
+  publish:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: "macos-latest" # Compila para Mac
+            args: ""
+          - platform: "windows-latest" # ¡Compila para Windows en la nube!
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build Tauri App
+        uses: tauri-apps/tauri-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: app-v__VERSION__
+          releaseName: "Daysi Notes v__VERSION__"
+          releaseBody: "Versión automatizada de mi aplicación."
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
