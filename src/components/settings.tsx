@@ -1,152 +1,75 @@
-import { useSettingsStore } from "@/store/settingsStore";
+import { useEffect, useState } from "react";
+import {
+  ColorKey,
+  isValidHex,
+  useActive,
+  useProfileStore,
+} from "@/store/profileStore";
 
-export default function Settings() {
-  const background = useSettingsStore((state) => state.background);
-  const setBackground = useSettingsStore((state) => state.setBackground);
-  const secondary = useSettingsStore((state) => state.secondary);
-  const setSecondary = useSettingsStore((state) => state.setSecondary);
-  const theme = useSettingsStore((state) => state.theme);
-  const setTheme = useSettingsStore((state) => state.setTheme);
-  const text = useSettingsStore((state) => state.text);
-  const setText = useSettingsStore((state) => state.setText);
-  const block = useSettingsStore((state) => state.block);
-  const setBlock = useSettingsStore((state) => state.setBlock);
-  const textBlock = useSettingsStore((state) => state.textBlock);
-  const setTextBlock = useSettingsStore((state) => state.setTextBlock);
+const stripHash = (v: string) => v.replace("#", "").trim();
 
-  const formatColor = (value: string) => {
-    const formatedValue = value.replace("#", "");
-    return formatedValue;
-  };
+function ColorField({ id, label }: { id: ColorKey; label: string }) {
+  const color = useActive((p) => p.colors[id]);
+  const setColor = useProfileStore((s) => s.setColor);
+  const secondary = useActive((p) => p.colors.secondary);
+  const block = useActive((p) => p.colors.block);
+  const textBlock = useActive((p) => p.colors.textBlock);
+
+  // Mientras escribe, el texto es libre; solo se aplica cuando es un color válido.
+  const [draft, setDraft] = useState(stripHash(color));
+  useEffect(() => setDraft(stripHash(color)), [color]);
+
+  const invalid = !isValidHex(`#${draft}`);
 
   return (
     <div
-      style={{ background: background, color: text }}
-      className="flex flex-col  md:flex-row md:gap-8 items-center h-full justify-center md:items-start"
+      style={{ background: secondary }}
+      className="p-4 flex flex-col gap-2 rounded w-fit"
     >
-      <div className=" flex flex-col gap-2 p-4">
-        <div
-          style={{ background: secondary }}
-          className=" p-4 flex flex-col gap-2 rounded w-fit"
-        >
-          <div className="font-bold">Fondo</div>
-          <div className="flex gap-2 items-center">
-            #
-            <input
-              value={formatColor(background)}
-              onChange={(e) => setBackground(formatColor(e.target.value))}
-              type="text"
-              style={{ background: block, color: textBlock }}
-              className="h-8 border w-32 rounded p-2"
-            />
-            <span
-              style={{ background: background }}
-              className="h-8 w-8 border"
-            ></span>
-          </div>
-        </div>
-        <div
-          style={{ background: secondary }}
-          className=" p-4 flex flex-col gap-2 rounded w-fit"
-        >
-          <div className="font-bold">Color Secundario</div>
-          <div className="flex gap-2 items-center">
-            #
-            <input
-              value={formatColor(secondary)}
-              onChange={(e) => setSecondary(formatColor(e.target.value))}
-              type="text"
-              style={{ background: block, color: textBlock }}
-              className="h-8 border w-32 rounded p-2"
-            />
-            <span
-              style={{ background: secondary }}
-              className="h-8 w-8 border"
-            ></span>
-          </div>
-        </div>
-        <div
-          style={{ background: secondary }}
-          className=" p-4 flex flex-col gap-2 rounded w-fit"
-        >
-          <div className="font-bold">Tema</div>
-          <div className="flex gap-2 items-center">
-            #
-            <input
-              value={formatColor(theme)}
-              onChange={(e) => setTheme(formatColor(e.target.value))}
-              type="text"
-              style={{ background: block, color: textBlock }}
-              className="h-8 border w-32 rounded p-2"
-            />
-            <span
-              style={{ background: theme }}
-              className="h-8 w-8 border"
-            ></span>
-          </div>
-        </div>
-        <div
-          style={{ background: secondary }}
-          className=" p-4 flex flex-col gap-2 rounded w-fit"
-        >
-          <div className="font-bold">Texto</div>
-          <div className="flex gap-2 items-center">
-            #
-            <input
-              value={formatColor(text)}
-              onChange={(e) => setText(formatColor(e.target.value))}
-              type="text"
-              style={{ background: block, color: textBlock }}
-              className="h-8 border w-32 rounded p-2"
-            />
-            <span
-              style={{ background: text }}
-              className="h-8 w-8 border"
-            ></span>
-          </div>
-        </div>
+      <div className="font-bold">{label}</div>
+      <div className="flex gap-2 items-center">
+        #
+        <input
+          value={draft}
+          maxLength={6}
+          onChange={(e) => {
+            const v = stripHash(e.target.value);
+            setDraft(v);
+            if (isValidHex(`#${v}`)) setColor(id, `#${v}`);
+          }}
+          onBlur={() => setDraft(stripHash(color))}
+          type="text"
+          spellCheck={false}
+          style={{
+            background: block,
+            color: textBlock,
+            borderColor: invalid ? "#dc2626" : undefined,
+          }}
+          className="h-8 border w-32 rounded p-2"
+        />
+        <span style={{ background: color }} className="h-8 w-8 border" />
       </div>
-      <div className="text-white flex flex-col gap-2  p-4">
-        <div
-          style={{ background: secondary }}
-          className=" p-4 flex flex-col gap-2 rounded w-fit"
-        >
-          <div className="font-bold">Fondo de los Blocks</div>
-          <div className="flex gap-2 items-center">
-            #
-            <input
-              value={formatColor(block)}
-              onChange={(e) => setBlock(formatColor(e.target.value))}
-              type="text"
-              style={{ background: block, color: textBlock }}
-              className="h-8 border w-32 rounded p-2"
-            />
-            <span
-              style={{ background: block }}
-              className="h-8 w-8 border"
-            ></span>
-          </div>
+      {invalid && (
+        <div className="text-xs text-red-400">
+          Usa 3 o 6 caracteres (0-9, a-f)
         </div>
-        <div
-          style={{ background: secondary }}
-          className=" p-4 flex flex-col gap-2 rounded w-fit"
-        >
-          <div className="font-bold">Texto de los Blocks</div>
-          <div className="flex gap-2 items-center">
-            #
-            <input
-              value={formatColor(textBlock)}
-              onChange={(e) => setTextBlock(formatColor(e.target.value))}
-              type="text"
-              style={{ background: block, color: textBlock }}
-              className="h-8 border w-32 rounded p-2"
-            />
-            <span
-              style={{ background: textBlock }}
-              className="h-8 w-8 border"
-            ></span>
-          </div>
-        </div>
+      )}
+    </div>
+  );
+}
+
+export default function Settings() {
+  return (
+    <div className="flex flex-col md:flex-row md:gap-8 items-center justify-center md:items-start p-4">
+      <div className="flex flex-col gap-2 p-4">
+        <ColorField id="background" label="Fondo" />
+        <ColorField id="secondary" label="Color Secundario" />
+        <ColorField id="theme" label="Tema" />
+        <ColorField id="text" label="Texto" />
+      </div>
+      <div className="flex flex-col gap-2 p-4">
+        <ColorField id="block" label="Fondo de los Blocks" />
+        <ColorField id="textBlock" label="Texto de los Blocks" />
       </div>
     </div>
   );

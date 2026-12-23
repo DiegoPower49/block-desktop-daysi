@@ -1,22 +1,17 @@
+import { useMemo } from "react";
 import Cuadro from "@/components/form";
-import { useBlockStore } from "@/store/blockStore";
-import { useEffect } from "react";
+import { gridStyle } from "@/lib/layout";
+import { useActive } from "@/store/profileStore";
 
-function Block() {
-  const loadUserData = useBlockStore((s) => s.loadUserData);
-
-  useEffect(() => {
-    const unsub = loadUserData();
-    return () => unsub();
-  }, [loadUserData]);
+export default function Block() {
+  const visible = useActive((p) => p.visibleBlocks);
+  const style = useMemo(() => gridStyle(visible.length), [visible.length]);
 
   return (
-    <form className="grid grid-cols-4 grid-rows-2  w-full  flex-1">
-      {[1, 2, 3, 4, 5, 6, 7, 8].map((e) => (
-        <Cuadro key={e} id={e} />
+    <div className="grid w-full h-full min-h-0" style={style}>
+      {visible.map((id) => (
+        <Cuadro key={id} id={id} />
       ))}
-    </form>
+    </div>
   );
 }
-
-export default Block;

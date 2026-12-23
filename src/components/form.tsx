@@ -1,42 +1,30 @@
-import { CSSProperties } from "react";
+import { memo, CSSProperties } from "react";
 import styles from "@/components/styles.module.css";
 import { cn } from "@/lib/utils";
-import { useBlockStore } from "@/store/blockStore";
-import { useSettingsStore } from "@/store/settingsStore";
+import { useActive, useProfileStore } from "@/store/profileStore";
 
-interface Props {
-  id: number;
-}
-
-export default function Cuadro(props: Props) {
-  const { id } = props;
-  const loading = useBlockStore((s) => s.loading);
-  const background = useSettingsStore((s) => s.block);
-  const text = useSettingsStore((s) => s.textBlock);
-
-  const block = useBlockStore((s) => s.blocks);
-  const editblock = useBlockStore((s) => s.editNote);
-
-  const data = block.find((e) => e.id === id);
+function Cuadro({ id }: { id: number }) {
+  const background = useActive((p) => p.colors.block);
+  const text = useActive((p) => p.colors.textBlock);
+  // Solo se vuelve a dibujar cuando cambia el texto de ESTE bloque.
+  const value = useActive((p) => p.blocks.find((b) => b.id === id)?.text ?? "");
+  const editNote = useProfileStore((s) => s.editNote);
 
   return (
     <textarea
-      disabled={loading}
-      name="form"
+      name={`bloque-${id}`}
       style={
-        {
-          "--theme": "#fafafa",
-          background: background,
-          color: text,
-        } as CSSProperties
+        { "--theme": "#fafafa", background, color: text } as CSSProperties
       }
       className={cn(
         styles.scrollContainer,
-        "resize-none border  outline-0 p-1 text-xs md:text-sm lg:text-md",
+        "resize-none border border-white/10 outline-0 focus:border-white/40 p-2 text-xs md:text-sm min-h-0",
       )}
-      spellCheck="false"
-      value={data?.text}
-      onChange={(e) => editblock(id, e.target.value)}
+      spellCheck={false}
+      value={value}
+      onChange={(e) => editNote(id, e.target.value)}
     />
   );
 }
+
+export default memo(Cuadro);
